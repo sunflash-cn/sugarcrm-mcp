@@ -22,7 +22,7 @@ if (!defined('sugarEntry')) {
 
 $manifest = array(
     'name'               => 'SugarMCP',
-    'description'        => '在 SugarCRM 内部嵌入 MCP（Model Context Protocol）服务，并提供一个 MCPKeys 模块管理 API Key。支持 SugarCRM 7 – 25。',
+    'description'        => 'Install MCP (Model Context Protocol) Server in SugarCRM , provide data API for AI Agent Client.',
     'version'            => '1.0.0',
     'published_date'     => '2026-07-24',
     'type'               => 'module',
