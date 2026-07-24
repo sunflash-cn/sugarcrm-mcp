@@ -1,18 +1,20 @@
 <?php
 /**
- * 构建脚本：把 package/ 目录打包成可上传到 Module Loader 的 sugarcrm-mcp.zip。
+ * Build script: package the package/ directory into sugarcrm-mcp.zip,
+ * which can be uploaded to SugarCRM's Module Loader.
  *
- * 用法（在项目根目录 sugarcrm-mcp/ 下执行）：
+ * Usage (run from the project root):
  *   php build.php
  *
- * 生成的 zip 位于 sugarcrm-mcp/sugarcrm-mcp.zip ，其根目录包含 manifest.php / modules / custom。
+ * The resulting zip is written to sugarcrm-mcp.zip and its root contains
+ * manifest.php / modules / custom.
  */
 
 $src = __DIR__ . '/package';
 $zipPath = __DIR__ . '/sugarcrm-mcp.zip';
 
 if (!is_dir($src)) {
-    fwrite(STDERR, "找不到 package 目录：$src\n");
+    fwrite(STDERR, "package directory not found: $src\n");
     exit(1);
 }
 
@@ -22,7 +24,7 @@ if (file_exists($zipPath)) {
 
 $zip = new ZipArchive();
 if ($zip->open($zipPath, ZipArchive::CREATE) !== true) {
-    fwrite(STDERR, "无法创建 zip：$zipPath\n");
+    fwrite(STDERR, "Unable to create zip: $zipPath\n");
     exit(1);
 }
 
@@ -41,9 +43,9 @@ $count = $zip->numFiles;
 $zip->close();
 
 if ($count > 0) {
-    echo "已生成 $zipPath （包含 $count 个文件）\n";
+    echo "Built $zipPath ($count files)\n";
     exit(0);
 } else {
-    fwrite(STDERR, "打包失败：未包含任何文件\n");
+    fwrite(STDERR, "Build failed: no files found\n");
     exit(1);
 }

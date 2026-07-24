@@ -23,14 +23,17 @@ No extra servers, no remote integrations to maintain.
 
 ## Quick start
 
-1. `php build.php` to produce `sugarcrm-mcp.zip`.
-2. **Admin → Module Loader → Upload & Install**.
-3. **Admin → Repair → Quick Repair and Rebuild**.
-4. Create an API Key under the **MCP Keys** module.
-5. Point your MCP client at:
+1. **Get the package** — download `sugarcrm-mcp.zip` from this repository (it is
+   committed at the repo root), or build it yourself with `php build.php`.
+2. **Admin → Module Loader → Upload & Install** the zip.
+3. **Admin → Repair → Quick Repair and Rebuild** (registers the module + entry point).
+4. Create an API Key under the **MCP Keys** module (copy the key — it is shown only once).
+5. Point your MCP client at the endpoint:
    `https://<your-crm>/index.php?entryPoint=sugarmcp`
 
-Full install & usage guide: see [`package/README.md`](package/README.md).
+Your AI client can now **read** (and, with a read/write key, **write**) your CRM
+data through the MCP tools. Full install & usage guide:
+see [`package/README.md`](package/README.md).
 
 ## Provided MCP tools
 
