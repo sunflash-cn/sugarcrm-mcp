@@ -76,7 +76,7 @@ repository for a scoped quote. Self-hosting stays free — you only pay for the
 services above.
 
 > 中文：本插件永久免费开源；如需**生产级部署、定制二次开发或长期维护支持**，
-> 可经仓库 Issue 联系作者获取报价。引流靠开源，服务收费用。
+> 可经仓库 Issue 联系作者获取报价。
 
 ## Repository layout
 
@@ -104,7 +104,7 @@ MIT — see [LICENSE](LICENSE).
 SugarMCP 是一个可直接装入 SugarCRM 的开源插件，让 CRM 自身成为 MCP 服务器，
 AI 客户端经 API Key 鉴权后即可读写本实例数据。
 
-本仓库代码采用 **MIT 协议免费开源**，用于引流与社区共建；配套的**付费专业服务**
+本仓库代码采用 **MIT 协议免费开源**；配套的**付费专业服务**
 （安装调优、定制工具、安全加固、AI 集成等）另行提供，欢迎通过仓库 Issue 联系。
 
 语言包：内置 **英文（en_us）** 与 **简体中文（zh-CN）** 两套。
