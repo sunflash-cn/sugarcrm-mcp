@@ -1,13 +1,17 @@
 <?php
 /**
- * Build script: package the package/ directory into sugarcrm-mcp.zip,
- * which can be uploaded to SugarCRM's Module Loader.
+ * SugarMCP - MCP server embedded in SugarCRM.
+ * Copyright (c) 2026 SunFlash. Released under the MIT License.
+ * Repository: https://github.com/sunflash-cn/sugarcrm-mcp
+ */
+
+/**
+ * 构建脚本：把 package/ 目录打包成可上传到 Module Loader 的 sugarcrm-mcp.zip。
  *
- * Usage (run from the project root):
+ * 用法（在项目根目录下执行）：
  *   php build.php
  *
- * The resulting zip is written to sugarcrm-mcp.zip and its root contains
- * manifest.php / modules / custom.
+ * 生成的 zip 位于 sugarcrm-mcp.zip，其根目录包含 manifest.php / modules / custom。
  */
 
 $src = __DIR__ . '/package';
@@ -43,7 +47,7 @@ $count = $zip->numFiles;
 $zip->close();
 
 if ($count > 0) {
-    echo "Built $zipPath ($count files)\n";
+    echo "已生成 $zipPath （包含 $count 个文件）\n";
     exit(0);
 } else {
     fwrite(STDERR, "Build failed: no files found\n");
