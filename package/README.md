@@ -78,6 +78,11 @@ https://<your-sugarcrm>/index.php?entryPoint=sugarmcp
 - The MCP data tools are blocked from touching the internal `MCPKeys` module,
   so key hashes can never leak through the API.
 
+## Help & contact
+
+Questions or production deployments: **jerryli999@qq.com**, or open an issue
+on the repository.
+
 ## License
 
 Released under the MIT License. See `LICENSE`.
