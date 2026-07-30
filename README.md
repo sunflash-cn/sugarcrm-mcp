@@ -14,8 +14,8 @@ No extra servers, no remote integrations to maintain.
 ## Why SugarMCP
 
 - **Zero infrastructure** — runs inside SugarCRM, uses the native Bean/DB layer.
-- **Secure by design** — keys are HMAC-SHA256 hashed, shown only once, and can be revoked per key.
-- **Granular access** — each key is read-only or read/write, active or inactive.
+- **Secure by design** — a single API key lives in `$sugar_config['mcp_key']` (written to `config_override.php` on install), never stored in the database.
+- **Simple access control** — set `mcp_access_type` to `read` for read-only or `read_write` (default) for full access; disable the service with `mcp_disabled = true`.
 - **Broad compatibility** — SugarCRM 7 through 25 (CE/Pro/Corp/Ent/Ult/Sell/Serve/Français).
 - **Bilingual UI** — ships with English and Simplified Chinese language packs.
 
@@ -23,8 +23,11 @@ No extra servers, no remote integrations to maintain.
 
 1. **Get the package** — download `sugarcrm-mcp.zip` from this repository (it is committed at the repo root), or build it yourself with `php build.php`.
 2. **Admin → Module Loader → Upload & Install** the zip.
-3. **Admin → Repair → Quick Repair and Rebuild** (registers the module + entry point).
-4. Create an API Key under the **MCP Keys** module (copy the key — it is shown only once).
+3. **Admin → Repair → Quick Repair and Rebuild** (registers the entry point).
+4. The API key is generated automatically during install and written to
+   `config_override.php` as `$sugar_config['mcp_key']`. Retrieve it from the
+   instance-root file `SugarMCP_api_key.txt` or the SugarCRM log
+   (`[SugarMCP] 已自动生成 API Key:`). You may replace it with your own value.
 5. Point your MCP client at the endpoint: `https://<your-crm>/index.php?entryPoint=sugarmcp`
 
 Your AI client can now **read** (and, with a read/write key, **write**) your CRM
@@ -91,8 +94,7 @@ sugarcrm-mcp/
     ├── manifest.php
     ├── README.md          # install / usage guide (bundled in the zip)
     ├── LICENSE
-    ├── modules/MCPKeys/   # MCPKeys management module (Bean / vardefs / views / languages)
-    └── custom/            # entry point + registrations (EntryPoint / Include / Menu / Language)
+    └── custom/            # entry point + EntryPointRegistry registration (no DB module)
 ```
 
 ## License

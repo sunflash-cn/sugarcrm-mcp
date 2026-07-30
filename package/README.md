@@ -15,20 +15,20 @@ Pure PHP, no PHP 8-only syntax, friendly to older versions.
 
 1. **Admin → Module Loader → Upload** `sugarcrm-mcp.zip`, then click **Install**.
 2. **Admin → Repair → Quick Repair and Rebuild** (required to register the
-   module and the entry point).
-3. The **MCP Keys** module appears in the top nav / All Modules.
+   entry point).
 
-## Create an API Key
+## Obtain the API Key
 
-Open **MCP Keys → Create**:
+During install, SugarMCP generates an API key and writes it to
+`config_override.php` as `$sugar_config['mcp_key']`. To retrieve it:
 
-- **Name** — a label you'll recognise (e.g. "Claude Desktop").
-- **Access** — `Read only` or `Read / Write` (write allows create/update/delete).
-- **Status** — `Active`.
-- After saving, the **DetailView shows the full API Key once** (looks like
-  `smcp_xxxx…xxxx`) — copy it immediately. After that only a preview is shown
-  (`smcp_Ab12…wxyz`) and the raw key is never stored.
-- Revoke anytime by deactivating or deleting the key.
+- Instance-root file `SugarMCP_api_key.txt` (created at install, mode 600), or
+- SugarCRM log line: `[SugarMCP] 已自动生成 API Key: <key>`.
+
+You may replace the value with your own strong secret by editing
+`config_override.php`. To restrict the key to read-only, set
+`$sugar_config['mcp_access_type'] = 'read';` (default is `read_write`).
+To disable the service entirely, set `$sugar_config['mcp_disabled'] = true;`.
 
 ## MCP Endpoint
 
@@ -71,12 +71,12 @@ https://<your-sugarcrm>/index.php?entryPoint=sugarmcp
 
 ## Security
 
-- API keys are stored only as HMAC-SHA256 hashes; the plaintext is shown once.
-- Each key has an independent read-only / read-write and active / inactive state.
+- The API key is stored only in `config_override.php` (not in the database), so
+  it never leaks through the MCP data tools.
+- Access level is controlled by `mcp_access_type` (`read` or `read_write`).
 - The endpoint sends CORS `*` headers. For internal use, restrict origin at the
   web-server / reverse-proxy layer.
-- The MCP data tools are blocked from touching the internal `MCPKeys` module,
-  so key hashes can never leak through the API.
+- Disable the service at any time with `mcp_disabled = true`.
 
 ## Help & contact
 

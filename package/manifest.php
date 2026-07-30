@@ -10,8 +10,8 @@
  *
  * 通过 SugarCRM 后台 Admin → Module Loader 上传并安装。
  * 安装后：
- *   1) 新增 MCPKeys 模块，用于管理 MCP API Key；
- *   2) 注册入口点 /index.php?entryPoint=sugarmcp ，对外提供 MCP（Streamable HTTP）服务。
+ *   注册入口点 /index.php?entryPoint=sugarmcp ，对外提供 MCP（Streamable HTTP）服务；
+ *   API Key 由 SugarCRM 配置项 $sugar_config['mcp_key'] 提供（安装时自动写入 config_override.php）。
  *
  * 兼容 SugarCRM 7 – 25（专业版/企业版/旗舰版等）。
  */
@@ -31,6 +31,7 @@ $manifest = array(
     'readme'             => 'README.md',
     'key'                => 'SugarMCP',
     'remove_tables'      => 'prompt',
+    'is_uninstallable'   => true,
     'acceptable_sugar_versions' => array(
         'regex_matches' => array(
             '^7\\..*',
@@ -46,28 +47,14 @@ $manifest = array(
 $installdefs = array(
     'id' => 'SugarMCP_1_0_0',
     'copy' => array(
-        array('from' => '<basepath>/modules/MCPKeys', 'to' => 'modules/MCPKeys'),
         array('from' => '<basepath>/custom/EntryPoint/SugarMCP', 'to' => 'custom/EntryPoint/SugarMCP'),
         array(
             'from' => '<basepath>/custom/Extension/application/Ext/EntryPointRegistry/sugarmcp.php',
             'to'   => 'custom/Extension/application/Ext/EntryPointRegistry/sugarmcp.php',
         ),
-        array(
-            'from' => '<basepath>/custom/Extension/application/Ext/Include/MCPKeys.php',
-            'to'   => 'custom/Extension/application/Ext/Include/MCPKeys.php',
-        ),
-        array(
-            'from' => '<basepath>/custom/Extension/application/Ext/Language/en_us.SugarMCP.lang.php',
-            'to'   => 'custom/Extension/application/Ext/Language/en_us.SugarMCP.lang.php',
-        ),
-        array(
-            'from' => '<basepath>/custom/Extension/application/Ext/Language/zh-CN.SugarMCP.lang.php',
-            'to'   => 'custom/Extension/application/Ext/Language/zh-CN.SugarMCP.lang.php',
-        ),
-        array(
-            'from' => '<basepath>/custom/Extension/application/Ext/Menu/sugarmcp.php',
-            'to'   => 'custom/Extension/application/Ext/Menu/sugarmcp.php',
-        ),
     ),
     'dependencies' => array(),
+    'post_install'  => array(
+        array('path' => '<basepath>/install.php'),
+    ),
 );

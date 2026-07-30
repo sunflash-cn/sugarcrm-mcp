@@ -277,12 +277,13 @@ class SugarMCP_Tools
             $where = $where !== '' ? $where . ' AND ' . $fstr : $fstr;
         }
 
-        if ($where === '') {
+        if ($where === '' && $orderBy === '') {
             // 无过滤条件：默认返回最近条目（避免全表扫描无谓返回）
-            if ($orderBy === '') {
-                $orderBy = 'date_entered:DESC';
-            }
+            $orderBy = 'date_entered DESC';
         }
+
+        // 校验并规范化 order_by，防止 SQL 注入（仅允许已知字段 + ASC/DESC）
+        $orderBy = $this->normalizeOrderBy($orderBy, $bean);
 
         $list = $bean->get_list($orderBy, $where, $offset, $max, -1, 0);
         $records = array();
@@ -336,6 +337,11 @@ class SugarMCP_Tools
         $bean->retrieve($id);
         if (empty($bean->id)) {
             throw new \Exception('Record not found: ' . $module . '/' . $id);
+        }
+
+        // 校验 link 名称，避免把任意字符串传入 get_linked_beans
+        if (!isset($bean->field_defs[$link]) || empty($bean->field_defs[$link]['type']) || $bean->field_defs[$link]['type'] !== 'link') {
+            throw new \Exception('Invalid link name: ' . $link);
         }
 
         $linked = $bean->get_linked_beans($link, '', array(), 0, $max);
@@ -476,6 +482,40 @@ class SugarMCP_Tools
             default:
                 return "$col = '" . $db->quote($val) . "'";
         }
+    }
+
+    /**
+     * 将用户输入的 order_by 规范化为安全的 SQL 片段。
+     * 仅接受 bean 上存在的字段名 + ASC/DESC，其余一律丢弃，杜绝 SQL 注入。
+     * 兼容 "field:DIRECTION" 与 "field DIRECTION" 两种写法。
+     */
+    private function normalizeOrderBy($orderBy, $bean)
+    {
+        if (!is_string($orderBy) || $orderBy === '') {
+            return '';
+        }
+        $segs = preg_split('/,/', $orderBy, -1, PREG_SPLIT_NO_EMPTY);
+        $parts = array();
+        foreach ($segs as $seg) {
+            $seg = trim($seg);
+            if (strpos($seg, ':') !== false) {
+                list($field, $dir) = array_pad(explode(':', $seg, 2), 2, 'ASC');
+            } else {
+                $words = preg_split('/\s+/', $seg, 2);
+                $field = $words[0];
+                $dir = isset($words[1]) ? $words[1] : 'ASC';
+            }
+            $field = trim($field);
+            $dir = strtoupper(trim($dir));
+            if (!isset($bean->field_defs[$field])) {
+                continue; // 未知字段直接丢弃
+            }
+            if ($dir !== 'ASC' && $dir !== 'DESC') {
+                $dir = 'ASC';
+            }
+            $parts[] = $field . ' ' . $dir;
+        }
+        return implode(', ', $parts);
     }
 
     private function beanToArray($bean, $fields)

@@ -12,8 +12,8 @@ SugarMCP 是一个可直接装入 SugarCRM 的插件，让你的 CRM 自身成�
 ## 为什么选 SugarMCP
 
 - **零基础设施** —— 运行在 SugarCRM 内部，使用原生 Bean/DB 层。
-- **安全设计** —— 密钥以 HMAC-SHA256 哈希存储，仅展示一次，可按 Key 撤销。
-- **细粒度权限** —— 每个 Key 可设为只读或读写、启用或停用。
+- **安全设计** —— API Key 仅存于 `$sugar_config['mcp_key']`（安装时写入 `config_override.php`），绝不入库。
+- **简单访问控制** —— 设置 `mcp_access_type` 为 `read`（只读）或 `read_write`（默认，读写）；用 `mcp_disabled = true` 关闭服务。
 - **广泛兼容** —— SugarCRM 7 至 25（CE/Pro/Corp/Ent/Ult/Sell/Serve/Français）。
 - **双语界面** —— 内置英文（en_us）与简体中文（zh-CN）语言包。
 
@@ -21,8 +21,10 @@ SugarMCP 是一个可直接装入 SugarCRM 的插件，让你的 CRM 自身成�
 
 1. **获取安装包** —— 从本仓库根目录下载 `sugarcrm-mcp.zip`（已随仓库提交），或用 `php build.php` 自行构建。
 2. **Admin → Module Loader → Upload & Install** 上传并安装 zip。
-3. **Admin → Repair → Quick Repair and Rebuild**（注册模块与入口点）。
-4. 在 **MCP Keys** 模块下创建 API Key（请复制密钥 —— 仅展示一次）。
+3. **Admin → Repair → Quick Repair and Rebuild**（注册入口点）。
+4. API Key 在安装时自动生成并写入 `config_override.php`（`$sugar_config['mcp_key']`）。
+   可在实例根目录的 `SugarMCP_api_key.txt` 文件或 SugarCRM 日志
+   （`[SugarMCP] 已自动生成 API Key:`）中获取。你也可以替换成自定义值。
 5. 将 MCP 客户端指向端点：`https://<你的CRM>/index.php?entryPoint=sugarmcp`
 
 配置完成后，AI 客户端即可通过该 Key **读取**（读写 Key 还可**写入**）你的 CRM 数据。
@@ -85,8 +87,7 @@ sugarcrm-mcp/
     ├── manifest.php
     ├── README.md          # 安装 / 使用说明（随 zip 一起打包）
     ├── LICENSE
-    ├── modules/MCPKeys/   # MCPKeys 管理模块（Bean / vardefs / views / languages）
-    └── custom/            # 入口点与注册（EntryPoint / Include / Menu / Language）
+    └── custom/            # 入口点与 EntryPointRegistry 注册（无数据库模块）
 ```
 
 ## 许可证

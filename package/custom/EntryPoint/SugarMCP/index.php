@@ -22,6 +22,30 @@ require_once dirname(__FILE__) . '/Auth.php';
 require_once dirname(__FILE__) . '/Server.php';
 require_once dirname(__FILE__) . '/Tools.php';
 
+if (!function_exists('sugarmcp_is_enabled')) {
+    /**
+     * 判断 SugarMCP 服务是否启用。
+     *
+     * 启用条件：未被 mcp_disabled 显式关闭，且已配置 mcp_key。
+     */
+    function sugarmcp_is_enabled()
+    {
+        $cfg = isset($GLOBALS['sugar_config']) ? $GLOBALS['sugar_config'] : array();
+
+        // 1) 显式禁用开关
+        if (!empty($cfg['mcp_disabled'])) {
+            return false;
+        }
+
+        // 2) 未配置 mcp_key 视为未启用
+        if (empty($cfg['mcp_key'])) {
+            return false;
+        }
+
+        return true;
+    }
+}
+
 // ---- CORS（方便浏览器/本地 MCP 客户端直连） ----
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: POST, OPTIONS');
@@ -29,6 +53,18 @@ header('Access-Control-Allow-Headers: Content-Type, Authorization, Mcp-Session-I
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(204);
+    exit;
+}
+
+// 模块被 SugarCRM 禁用时停止对外提供服务（支持 Module Loader 的 Disable/Enable）
+if (!sugarmcp_is_enabled()) {
+    header('Content-Type: application/json; charset=utf-8');
+    http_response_code(503);
+    echo json_encode(array(
+        'jsonrpc' => '2.0',
+        'error'   => array('code' => -32000, 'message' => 'SugarMCP 服务未启用或配置缺失（请检查 $sugar_config[\'mcp_key\']，或设置 mcp_disabled=true 关闭）。'),
+        'id'      => null,
+    ), JSON_UNESCAPED_UNICODE);
     exit;
 }
 

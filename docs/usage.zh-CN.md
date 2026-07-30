@@ -11,21 +11,21 @@ SugarCRM **7 – 25**（CE / Pro / Corp / Ent / Ult / Sell / Serve / Français�
 ## 安装
 
 1. **Admin → Module Loader → Upload** 上传 `sugarcrm-mcp.zip`，然后点击 **Install**。
-2. **Admin → Repair → Quick Repair and Rebuild**（必须执行，用于注册模块与入口点）。
-3. **MCP Keys** 模块会出现在顶部导航 / All Modules 中。
+2. **Admin → Repair → Quick Repair and Rebuild**（必须执行，用于注册入口点）。
 
 > 你可以从仓库根目录获取 `sugarcrm-mcp.zip`，或在项目根目录用 `php build.php` 自行构建。
 
-## 创建 API Key
+## 获取 API Key
 
-打开 **MCP Keys → Create**：
+安装时 SugarMCP 会自动生成一个 API Key，并写入 `config_override.php` 的
+`$sugar_config['mcp_key']`。获取方式：
 
-- **Name** —— 便于识别的名称（例如 "Claude Desktop"）。
-- **Access** —— `Read only`（只读）或 `Read / Write`（读写，允许创建/更新/删除）。
-- **Status** —— `Active`（启用）。
-- 保存后，**DetailView 会一次性展示完整 API Key**（形如 `smcp_xxxx…xxxx`）—— 请立即复制。
-  之后仅显示预览（`smcp_Ab12…wxyz`），明文密钥永不存储。
-- 可随时停用或删除该 Key 来撤销权限。
+- 实例根目录文件 `SugarMCP_api_key.txt`（安装时创建，权限 600），或
+- SugarCRM 日志中的一行：`[SugarMCP] 已自动生成 API Key: <key>`。
+
+你也可以直接编辑 `config_override.php` 把它替换成自定义的强密钥。
+如需限制为只读，设置 `$sugar_config['mcp_access_type'] = 'read';`
+（默认 `read_write`）。如需彻底关闭服务，设置 `$sugar_config['mcp_disabled'] = true;`。
 
 ## MCP 端点
 
@@ -68,10 +68,10 @@ https://<你的CRM>/index.php?entryPoint=sugarmcp
 
 ## 安全说明
 
-- API Key 仅以 HMAC-SHA256 哈希存储，明文仅展示一次。
-- 每个 Key 拥有独立的只读 / 读写、启用 / 停用状态。
+- API Key 仅存于 `config_override.php`（不入库），因此绝不会通过 MCP 数据工具泄露。
+- 权限级别由 `mcp_access_type`（`read` 或 `read_write`）控制。
 - 端点默认返回 CORS `*` 头。内网使用时，请在 Web 服务器 / 反向代理层限制来源。
-- MCP 数据工具被禁止操作内部 `MCPKeys` 模块，因此 Key 哈希绝不会通过 API 泄露。
+- 可随时用 `mcp_disabled = true` 关闭服务。
 
 ## 帮助与联系
 

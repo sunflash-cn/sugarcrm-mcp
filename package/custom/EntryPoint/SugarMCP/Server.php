@@ -56,7 +56,13 @@ class SugarMCP_Server
         if (is_array($data) && array_keys($data) === range(0, count($data) - 1)) {
             $batch = array();
             foreach ($data as $item) {
-                $batch[] = $this->process($item, $apiKey);
+                $r = $this->process($item, $apiKey);
+                if ($r !== null) {
+                    $batch[] = $r; // 通知（无返回）从批处理响应中剔除
+                }
+            }
+            if (empty($batch)) {
+                return array('_notification' => true);
             }
             return array('_batch' => $batch);
         }
@@ -87,6 +93,10 @@ class SugarMCP_Server
                 return $this->result($id, array('pong' => true));
 
             case 'tools/list':
+                // 鉴权：与 tools/call 一致，避免匿名枚举工具/模块结构
+                if (!$this->auth->validate($apiKey)) {
+                    return $this->error($id, -32001, 'Unauthorized: invalid or missing API Key');
+                }
                 return $this->result($id, $this->toolsList());
 
             case 'tools/call':
@@ -134,7 +144,7 @@ class SugarMCP_Server
             'protocolVersion' => $proto,
             'capabilities'    => array('tools' => new \stdClass()),
             'serverInfo'      => array('name' => 'SugarMCP', 'version' => '1.0.0'),
-            'instructions'    => 'SugarCRM 内置 MCP 服务。使用 Bearer Token 或 X-API-Key 头携带在 MCP Keys 模块创建的 API Key。',
+            'instructions'    => 'SugarCRM 内置 MCP 服务。使用 Bearer Token 或 X-API-Key 头携带 SugarCRM 配置的 mcp_key。',
         );
     }
 

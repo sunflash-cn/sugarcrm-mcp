@@ -47,7 +47,7 @@ $count = $zip->numFiles;
 $zip->close();
 
 if ($count > 0) {
-    echo "已生成 $zipPath （包含 $count 个文件）\n";
+    echo "Generated $zipPath （include $count files）\n";
     exit(0);
 } else {
     fwrite(STDERR, "Build failed: no files found\n");
