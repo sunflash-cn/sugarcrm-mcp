@@ -38,12 +38,27 @@ https://<你的CRM>/index.php?entryPoint=sugarmcp
 
 ## 客户端配置（Claude Desktop / 任意 MCP 客户端）
 
+**API Key 传递格式与参数（明确说明）：**
+
+- **传递位置**：HTTP 请求头（**不是** URL 查询参数、**不是** 请求体字段、**不是** Cookie）。
+- **取值**：`<API_KEY>` 即 SugarCRM 配置项 `$sugar_config['mcp_key']` 的明文值（安装时自动生成，可在实例根目录 `SugarMCP_api_key.txt` 或 SugarCRM 日志中查看），直接原样填入，**无需任何编码或 JSON 包裹**；仅 `Authorization` 写法需额外加 `Bearer ` 前缀。
+- **两种写法，任选其一**（服务端同等支持）：
+
+  | 请求头 | 值格式 | 示例 |
+  | --- | --- | --- |
+  | `Authorization` | `Bearer ` + 空格 + key | `Authorization: Bearer test123456` |
+  | `X-API-Key` | 直接是 key 本身 | `X-API-Key: test123456` |
+
+  > 推荐用 `X-API-Key`：部分反向代理（Nginx / PHP-FPM）默认不转发 `Authorization` 头，会导致 `Bearer` 写法在代理后返回 `401 Unauthorized`。若坚持用 `Bearer`，需在代理层配置转发：`proxy_set_header Authorization $http_authorization;`。
+
+JSON 配置示例（二选一，推荐 `X-API-Key`）：
+
 ```json
 {
   "mcpServers": {
     "sugarcrm": {
       "url": "https://<你的CRM>/index.php?entryPoint=sugarmcp",
-      "headers": { "Authorization": "Bearer smcp_YOUR_KEY" }
+      "headers": { "X-API-Key": "smcp_YOUR_KEY" }
     }
   }
 }
@@ -62,6 +77,7 @@ https://<你的CRM>/index.php?entryPoint=sugarmcp
 | `sugarcrm_search` | 搜索记录（关键字 / 筛选 / 分页） | 任意 |
 | `sugarcrm_get_record` | 获取单条记录 | 任意 |
 | `sugarcrm_get_relationships` | 获取关联记录 | 任意 |
+| `sugarcrm_report` | 聚合报表（按 group_by 分组 + sum 求和） | 任意 |
 | `sugarcrm_create_record` | 创建记录 | read_write |
 | `sugarcrm_update_record` | 更新记录 | read_write |
 | `sugarcrm_delete_record` | 删除记录 | read_write |

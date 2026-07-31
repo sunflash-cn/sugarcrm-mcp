@@ -51,11 +51,16 @@ $paths = array(
     'custom/EntryPoint/SugarMCP',
     'custom/Extension/application/Ext/EntryPointRegistry/sugarmcp.php',
     'custom/application/Ext/EntryPointRegistry/sugarmcp.php',
+    // Pro 版（SugarMCPPro / sugarmcp_pro）
+    'custom/EntryPoint/SugarMCPPro',
+    'custom/Extension/application/Ext/EntryPointRegistry/sugarmcp_pro.php',
+    'custom/application/Ext/EntryPointRegistry/sugarmcp_pro.php',
 );
 $globPatterns = array(
     'custom/application/Ext/Language/*SugarMCP*',
     'custom/application/Ext/Language/*sugarmcp*',
     'custom/application/Ext/Menu/*sugarmcp*',
+    'custom/application/Ext/EntryPointRegistry/*sugarmcp_pro*',
 );
 $uploadDirs = array('upgrades/module', 'upload/upgrades/module');
 
@@ -78,6 +83,7 @@ foreach ($uploadDirs as $ud) {
     $dir = $sugarRoot . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $ud);
     if (is_dir($dir)) {
         $files = glob($dir . DIRECTORY_SEPARATOR . '*SugarMCP*');
+        $files = array_merge($files, glob($dir . DIRECTORY_SEPARATOR . '*SugarMCPPro*'));
         if ($files) {
             foreach ($files as $f) {
                 $targets[] = $f;
@@ -187,7 +193,7 @@ $dbDone = false;
 
 if ($foundMysql) {
     echo "  使用 mysql 客户端：{$foundMysql}\n";
-    $sql  = "DELETE FROM upgrade_history WHERE name='SugarMCP' OR filename LIKE '%SugarMCP%';\n";
+    $sql  = "DELETE FROM upgrade_history WHERE name='SugarMCP' OR name='SugarMCPPro' OR filename LIKE '%SugarMCP%';\n";
     if ($dropTable) {
         $sql .= "DROP TABLE IF EXISTS mcpkeys;\n";
     }
@@ -219,7 +225,7 @@ if ($foundMysql) {
     }
     if ($canDb) {
         $db = $GLOBALS['db'];
-        $db->query("DELETE FROM upgrade_history WHERE name='SugarMCP' OR filename LIKE '%SugarMCP%'");
+        $db->query("DELETE FROM upgrade_history WHERE name='SugarMCP' OR name='SugarMCPPro' OR filename LIKE '%SugarMCP%'");
         echo "  [OK] 已删除 upgrade_history 中 SugarMCP 相关记录。\n";
         if ($dropTable) {
             $db->query("DROP TABLE IF EXISTS mcpkeys");
@@ -261,7 +267,7 @@ if (!$repaired) {
 // ---------- 完成提示 ----------
 echo "\n========== 清理完成 ==========\n";
 echo "下一步：\n";
-echo "  1. 回到项目目录重新打包：php build.php\n";
+echo "  1. 回到项目目录重新打包：php build.php（免费版）或 php build-pro.php（Pro 版）\n";
 echo "  2. 在 SugarCRM Admin -> Module Loader 重新 Upload\n";
 echo "  3. 此时应显示 Uninstallable: Yes，Install 后即出现 Disable/Enable/Uninstall\n";
 echo "  4. 模块安装后服务即可用（mcp_key 由 post_install 自动写入 config_override.php）\n";

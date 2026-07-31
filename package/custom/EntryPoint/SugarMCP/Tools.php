@@ -69,6 +69,21 @@ class SugarMCP_Tools
                 ),
                 'handler'     => array($this, 'search'),
             ),
+            'sugarcrm_report' => array(
+                'description' => '聚合报表：按 group_by 分组，可选对 sum 字段求和并统计每组与总条数。用于仪表盘 KPI（如按 sales_stage 汇总 amount）',
+                'inputSchema' => array(
+                    'type'       => 'object',
+                    'properties' => array(
+                        'module'   => array('type' => 'string', 'description' => '模块名，如 Opportunities'),
+                        'group_by' => array('type' => 'string', 'description' => '分组字段，逗号分隔，如 "sales_stage" 或 "sales_stage,lead_source"'),
+                        'sum'      => array('type' => 'string', 'description' => '需要求和的字段，逗号分隔，如 "amount"；留空只统计条数'),
+                        'filter'   => array('type' => 'string', 'description' => '高级过滤 JSON，与 search 一致'),
+                        'q'        => array('type' => 'string', 'description' => '关键词模糊匹配，与 search 一致'),
+                    ),
+                    'required' => array('module', 'group_by'),
+                ),
+                'handler'     => array($this, 'report'),
+            ),
             'sugarcrm_get_record' => array(
                 'description' => '获取单条记录',
                 'inputSchema' => array(
@@ -229,8 +244,6 @@ class SugarMCP_Tools
         $offset = isset($args['offset']) ? (int) $args['offset'] : 0;
         $fields = isset($args['fields']) ? (string) $args['fields'] : '';
         $orderBy = isset($args['order_by']) ? (string) $args['order_by'] : '';
-        $q      = isset($args['q']) ? (string) $args['q'] : '';
-        $filter = isset($args['filter']) ? (string) $args['filter'] : '';
 
         $bean = BeanFactory::newBean($module);
         if (!$bean) {
@@ -238,8 +251,117 @@ class SugarMCP_Tools
         }
         $bean->disable_row_level_security = true;
 
-        $where = '';
+        $where = $this->buildWhere($bean, $args);
+
+        if ($where === '' && $orderBy === '') {
+            // 无过滤条件：默认返回最近条目（避免全表扫描无谓返回）
+            $orderBy = 'date_entered DESC';
+        }
+
+        // 校验并规范化 order_by，防止 SQL 注入（仅允许已知字段 + ASC/DESC）
+        $orderBy = $this->normalizeOrderBy($orderBy, $bean);
+
+        $list = $bean->get_list($orderBy, $where, $offset, $max, -1, 0);
+        $records = array();
+        if (!empty($list['list'])) {
+            foreach ($list['list'] as $b) {
+                $records[] = $this->beanToArray($b, $fields);
+            }
+        }
+
+        $total = $this->countRecords($bean, $where);
+
+        return array(
+            'module'  => $module,
+            'count'   => count($records),
+            'total'   => $total,
+            'records' => $records,
+        );
+    }
+
+    public function report($args)
+    {
+        $module = $this->req($args, 'module');
+        $this->guardModule($module);
+        $groupBy = $this->req($args, 'group_by');
+        $bean = BeanFactory::newBean($module);
+        if (!$bean) {
+            throw new \Exception('Unknown module: ' . $module);
+        }
+        $bean->disable_row_level_security = true;
+
+        $sumFields = isset($args['sum']) ? (string) $args['sum'] : '';
+        $table = $bean->table_name;
+
+        $groupCols = array();
+        foreach (explode(',', $groupBy) as $g) {
+            $g = trim($g);
+            if ($g === '' || !$this->isDbColumn($bean, $g)) {
+                throw new \Exception('无效的 group_by 字段（不存在或非数据库列）：' . $g);
+            }
+            $groupCols[] = $g;
+        }
+
+        $sumCols = array();
+        if ($sumFields !== '') {
+            foreach (explode(',', $sumFields) as $s) {
+                $s = trim($s);
+                if ($s === '' || !$this->isDbColumn($bean, $s)) {
+                    throw new \Exception('无效的 sum 字段（不存在或非数据库列）：' . $s);
+                }
+                $sumCols[] = $s;
+            }
+        }
+
+        $where = $this->buildWhere($bean, $args);
+
+        $selectList = implode(', ', $groupCols);
+        $sql = 'SELECT ' . $selectList . ', COUNT(*) AS grp_count';
+        foreach ($sumCols as $sc) {
+            $sql .= ', SUM(' . $sc . ') AS sum_' . $sc;
+        }
+        $sql .= ' FROM ' . $table;
+        $sql .= ' WHERE ' . ($where !== '' ? $where . ' AND ' : '') . 'deleted = 0';
+        $sql .= ' GROUP BY ' . $selectList;
+        $sql .= ' ORDER BY grp_count DESC';
+
+        $res = $GLOBALS['db']->query($sql);
+        $groups = array();
+        while ($row = $GLOBALS['db']->fetchByAssoc($res)) {
+            $grp = array();
+            foreach ($groupCols as $gc) {
+                $grp[$gc] = $row[$gc];
+            }
+            $entry = array('group' => $grp, 'count' => (int) $row['grp_count']);
+            if (!empty($sumCols)) {
+                $sums = array();
+                foreach ($sumCols as $sc) {
+                    $v = $row['sum_' . $sc];
+                    $sums[$sc] = is_numeric($v) ? (float) $v : $v;
+                }
+                $entry['sum'] = $sums;
+            }
+            $groups[] = $entry;
+        }
+
+        $totalCount = $this->countRecords($bean, $where);
+
+        return array(
+            'module'      => $module,
+            'group_by'    => $groupCols,
+            'sum_fields'  => $sumCols,
+            'total_count' => $totalCount,
+            'group_count' => count($groups),
+            'groups'      => $groups,
+        );
+    }
+
+    private function buildWhere($bean, $args)
+    {
         $db = $GLOBALS['db'];
+        $where = '';
+        $q = isset($args['q']) ? (string) $args['q'] : '';
+        $filter = isset($args['filter']) ? (string) $args['filter'] : '';
 
         if ($q !== '') {
             $qEsc = $db->quote($q);
@@ -277,28 +399,32 @@ class SugarMCP_Tools
             $where = $where !== '' ? $where . ' AND ' . $fstr : $fstr;
         }
 
-        if ($where === '' && $orderBy === '') {
-            // 无过滤条件：默认返回最近条目（避免全表扫描无谓返回）
-            $orderBy = 'date_entered DESC';
+        return $where;
+    }
+
+    private function countRecords($bean, $where)
+    {
+        $table = $bean->table_name;
+        $sql = 'SELECT COUNT(*) AS c FROM ' . $table;
+        $sql .= ' WHERE ' . ($where !== '' ? $where . ' AND ' : '') . 'deleted = 0';
+        $res = $GLOBALS['db']->query($sql);
+        $row = $GLOBALS['db']->fetchByAssoc($res);
+        return isset($row['c']) ? (int) $row['c'] : 0;
+    }
+
+    private function isDbColumn($bean, $f)
+    {
+        if (!isset($bean->field_defs[$f])) {
+            return false;
         }
-
-        // 校验并规范化 order_by，防止 SQL 注入（仅允许已知字段 + ASC/DESC）
-        $orderBy = $this->normalizeOrderBy($orderBy, $bean);
-
-        $list = $bean->get_list($orderBy, $where, $offset, $max, -1, 0);
-        $records = array();
-        if (!empty($list['list'])) {
-            foreach ($list['list'] as $b) {
-                $records[] = $this->beanToArray($b, $fields);
-            }
+        $d = $bean->field_defs[$f];
+        if (isset($d['source']) && $d['source'] === 'non-db') {
+            return false;
         }
-
-        return array(
-            'module'  => $module,
-            'count'   => count($records),
-            'total'   => isset($list['row_count']) ? (int) $list['row_count'] : count($records),
-            'records' => $records,
-        );
+        if (isset($d['type']) && in_array($d['type'], array('link', 'relate', 'image', 'file'), true)) {
+            return false;
+        }
+        return true;
     }
 
     public function getRecord($args)

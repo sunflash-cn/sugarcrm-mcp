@@ -55,6 +55,12 @@ https://<your-sugarcrm>/index.php?entryPoint=sugarmcp
 > Some clients use `transport: "streamable-http"` with a `headers` field;
 > follow your client's documentation.
 
+> **Heads-up — `Authorization` behind a proxy:** some reverse proxies (e.g.
+> Nginx / PHP-FPM) drop the `Authorization` header before it reaches PHP, so
+> `Bearer` auth returns `401 Unauthorized`. If that happens, switch the header
+> to `X-API-Key: <API_KEY>` (equally supported), or configure the proxy to
+> forward it: `proxy_set_header Authorization $http_authorization;`.
+
 ## Tools provided
 
 | Tool | Description | Access |
@@ -63,6 +69,7 @@ https://<your-sugarcrm>/index.php?entryPoint=sugarmcp
 | `sugarcrm_list_modules` | List available modules | any |
 | `sugarcrm_describe_module` | Describe module fields | any |
 | `sugarcrm_search` | Search records (keyword / filter / paging) | any |
+| `sugarcrm_report` | Aggregate report (group_by + sum) | any |
 | `sugarcrm_get_record` | Get a single record | any |
 | `sugarcrm_get_relationships` | Get related records | any |
 | `sugarcrm_create_record` | Create a record | read_write |
